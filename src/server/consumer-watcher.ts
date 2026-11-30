@@ -211,6 +211,9 @@ export function createConsumerWatcher(opts: ConsumerWatcherOptions): ConsumerWat
       // created after startup. Filtering to data/ paths is done in the handler.
       fsw = chokidar.watch(opts.consumersDir, {
         ignoreInitial,
+        usePolling: true,
+        interval: 1000,
+        binaryInterval: 1000,
         awaitWriteFinish: {
           stabilityThreshold: awaitMs,
           pollInterval: Math.max(5, Math.floor(awaitMs / 4))

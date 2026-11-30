@@ -33,9 +33,11 @@ async function dispatchServe(
   const { startExpose, ExposeConfigError } = await import('./server/expose/index.js')
   const { buildSshTunnelHint } = await import('./server/expose/ssh-hint.js')
   const { runShutdownSequence } = await import('./cli/shutdown-sequence.js')
+  const { startWatchdog } = await import('./server/watchdog.js')
   const { tryRegister, findProjectRoot } = await import('./cli/up.js')
   const { stat } = await import('node:fs/promises')
   const { resolve } = await import('node:path')
+  let watchdog: ReturnType<typeof startWatchdog> | null = null
   try {
     let staticDir: string | undefined
     if (parsed.flags.staticDir) {
@@ -101,6 +103,10 @@ async function dispatchServe(
       await exposed.stop() // tear down any proxy we configured before bind failed
       throw cause
     }
+    // Kill the process if its event loop wedges, so the supervisor restarts it.
+    if (process.env.AIDECK_WATCHDOG !== '0') {
+      watchdog = startWatchdog()
+    }
     const url = `http://127.0.0.1:${running.port}`
     await writeEnvFile({ url, port: running.port, pid: process.pid, remoteUrl: exposed.remoteUrl ?? undefined })
     stdout.write(`aideck serve: listening on ${url}${staticDir ? ` (static: ${staticDir})` : ''}\n`)
@@ -129,6 +135,10 @@ async function dispatchServe(
       if (stopping) return
       stopping = true
       stdout.write(`aideck serve: received ${signal}, shutting down\n`)
+      if (watchdog) {
+        await watchdog.stop()
+        watchdog = null
+      }
       // env file removed LAST — only once the server is actually down, so a
       // bounded-but-slow stop never leaves an orphan invisible to `aideck down`.
       await runShutdownSequence({
@@ -142,6 +152,10 @@ async function dispatchServe(
     process.on('SIGTERM', () => void shutdown('SIGTERM'))
     return -1 // long-running
   } catch (cause) {
+    if (watchdog) {
+      await watchdog.stop()
+      watchdog = null
+    }
     if (cause instanceof PortInUseError) {
       stderr.write(`aideck serve: ${cause.message}. Try --port=<higher>\n`)
       return 1

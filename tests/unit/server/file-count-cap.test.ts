@@ -9,7 +9,7 @@ import {
 import { createEventBus } from '../../../src/server/event-bus.js'
 import type { DataChangedEvent, RuntimeEvent } from '../../../src/server/events/types.js'
 
-const DELAY_MS = 600
+const DELAY_MS = 2000
 
 let tmp: string
 let consumersDir: string

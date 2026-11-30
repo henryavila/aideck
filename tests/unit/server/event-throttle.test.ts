@@ -58,7 +58,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(consumerDataDir, 'file1.yaml'), 'a: 4\n')
 
     // Wait for awaitWriteFinish + debounce to settle
-    await delay(800)
+    await delay(3500)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -94,7 +94,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(consumerDataDir, 'third.yaml'), 'x: 3\n')
 
     // Wait for awaitWriteFinish stability + debounce (300ms) to flush
-    await delay(1200)
+    await delay(3500)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -125,7 +125,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(dataB, 'file.yaml'), 'b: 1\n')
 
     // Wait for debounce to flush both consumers
-    await delay(800)
+    await delay(3500)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -156,7 +156,7 @@ describe('per-consumer event throttling', () => {
 
     await writeFile(filePath, 'v: 1\n')
 
-    await delay(600)
+    await delay(3500)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -217,7 +217,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(consumerDataDir, 'a.yaml'), 'val: 1\n')
 
     // Wait well beyond the default 100ms debounce
-    await delay(600)
+    await delay(3500)
     await watcher.stop()
 
     const de = dataEvents(events)

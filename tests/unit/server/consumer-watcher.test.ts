@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -6,7 +6,7 @@ import { createConsumerWatcher } from '../../../src/server/consumer-watcher.js'
 import { createEventBus } from '../../../src/server/event-bus.js'
 import type { DataChangedEvent, RuntimeEvent } from '../../../src/server/events/types.js'
 
-const DELAY_MS = 600
+const DELAY_MS = 2000
 
 let tmp: string
 let consumersDir: string
@@ -29,6 +29,15 @@ function collectEvents(bus: ReturnType<typeof createEventBus>): RuntimeEvent[] {
   const events: RuntimeEvent[] = []
   bus.subscribe((e) => events.push(e))
   return events
+}
+
+async function waitFor(predicate: () => boolean, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (predicate()) return true
+    await delay(50)
+  }
+  return predicate()
 }
 
 describe('createConsumerWatcher', () => {
@@ -148,4 +157,41 @@ describe('createConsumerWatcher', () => {
     expect(evt!.payload.dataSourceHint).toBe('plans/alpha.md')
     expect(evt!.payload.file).toContain('deep-consumer')
   }, 10_000)
+
+  it('keeps emitting after a data file is atomically replaced repeatedly', async () => {
+    const consumerDataDir = join(consumersDir, 'painel', 'data')
+    await mkdir(consumerDataDir, { recursive: true })
+    const target = join(consumerDataDir, 'a.json')
+    await writeFile(target, JSON.stringify({ n: 0 }))
+
+    const bus = createEventBus()
+    const events = collectEvents(bus)
+
+    const watcher = createConsumerWatcher({
+      consumersDir,
+      eventBus: bus,
+      awaitWriteFinishMs: 50,
+      ignoreInitial: true
+    })
+
+    await watcher.start()
+
+    const temp = join(consumerDataDir, 'a.json.tmp')
+    for (let n = 1; n <= 20; n++) {
+      await writeFile(temp, JSON.stringify({ n }))
+      await rename(temp, target)
+      await delay(100)
+    }
+
+    const arrived = await waitFor(
+      () =>
+        events.some(
+          (e): e is DataChangedEvent =>
+            e.kind === 'data_changed' && e.consumer === 'painel'
+        ),
+      5_000
+    )
+    expect(arrived).toBe(true)
+    await expect(watcher.stop()).resolves.toBeUndefined()
+  }, 20_000)
 })

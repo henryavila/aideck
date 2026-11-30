@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `aideck serve` no longer wedges on a hot data folder: the consumer watcher polls instead of relying on per-file kqueue descriptors, and a watchdog restarts the process if its event loop blocks.
 - Widgets refresh on named SSE data events.
 - Failed data-source reads show an error state instead of a false empty state (except `scope: all-projects`).
 
