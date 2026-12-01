@@ -34,10 +34,9 @@ setInterval(() => {
       's, exiting so the supervisor restarts the server\\n'
   )
 
-  // process.exit() inside a worker only stops that worker thread. SIGKILL is
-  // the only way to take the whole process down while the main loop is wedged.
+  // process.exit() inside a worker only stops that worker thread. The worker
+  // kills the whole process with SIGKILL while the main loop is wedged.
   process.kill(process.pid, 'SIGKILL')
-  process.exit(1)
 }, checkEveryMs)
 `
 

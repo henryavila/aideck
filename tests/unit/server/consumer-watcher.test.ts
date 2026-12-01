@@ -6,7 +6,7 @@ import { createConsumerWatcher } from '../../../src/server/consumer-watcher.js'
 import { createEventBus } from '../../../src/server/event-bus.js'
 import type { DataChangedEvent, RuntimeEvent } from '../../../src/server/events/types.js'
 
-const DELAY_MS = 2000
+const DELAY_MS = 600
 
 let tmp: string
 let consumersDir: string
@@ -40,6 +40,22 @@ async function waitFor(predicate: () => boolean, timeoutMs: number): Promise<boo
   return predicate()
 }
 
+async function waitForStableCount(
+  read: () => number,
+  quietMs: number,
+  timeoutMs: number
+): Promise<number> {
+  const deadline = Date.now() + timeoutMs
+  let last = read()
+  while (Date.now() < deadline) {
+    await delay(quietMs)
+    const next = read()
+    if (next === last) return next
+    last = next
+  }
+  return last
+}
+
 describe('createConsumerWatcher', () => {
   it('emits data_changed when a data file is created', async () => {
     const bus = createEventBus()
@@ -48,6 +64,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -78,6 +95,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -108,6 +126,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
     })
@@ -134,6 +153,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -170,6 +190,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
     })
@@ -183,12 +204,19 @@ describe('createConsumerWatcher', () => {
       await delay(100)
     }
 
+    const painelEventCount = (): number =>
+      events.filter(
+        (e): e is DataChangedEvent =>
+          e.kind === 'data_changed' && e.consumer === 'painel'
+      ).length
+
+    const settledCount = await waitForStableCount(painelEventCount, 500, 10_000)
+
+    await writeFile(temp, JSON.stringify({ n: 21 }))
+    await rename(temp, target)
+
     const arrived = await waitFor(
-      () =>
-        events.some(
-          (e): e is DataChangedEvent =>
-            e.kind === 'data_changed' && e.consumer === 'painel'
-        ),
+      () => painelEventCount() > settledCount,
       5_000
     )
     expect(arrived).toBe(true)

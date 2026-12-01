@@ -9,7 +9,7 @@ import {
 import { createEventBus } from '../../../src/server/event-bus.js'
 import type { DataChangedEvent, RuntimeEvent } from '../../../src/server/events/types.js'
 
-const DELAY_MS = 2000
+const DELAY_MS = 600
 
 let tmp: string
 let consumersDir: string
@@ -94,6 +94,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false,
       fileCountCap: 5
@@ -136,6 +137,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       fileCountCap: 5
@@ -172,6 +174,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       fileCountCap: 5
@@ -209,6 +212,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
       // no fileCountCap — should default to 5000
@@ -240,6 +244,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       fileCountCap: 5

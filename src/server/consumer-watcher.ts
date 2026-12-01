@@ -16,6 +16,8 @@ export interface ConsumerWatcherOptions {
    *  Consumers exceeding this cap are skipped (not watched) and a warning is
    *  logged to stderr. Default: 5000 */
   fileCountCap?: number
+  /** How often chokidar polls the filesystem, in ms. Default: 1000 */
+  pollIntervalMs?: number
 }
 
 export interface ConsumerWatcher {
@@ -117,6 +119,7 @@ export function createConsumerWatcher(opts: ConsumerWatcherOptions): ConsumerWat
   const ignoreInitial = opts.ignoreInitial ?? true
   const debounceMs = opts.debounceMs ?? 100
   const fileCountCap = opts.fileCountCap ?? 5000
+  const pollIntervalMs = opts.pollIntervalMs ?? 1000
 
   let fsw: FSWatcher | null = null
   let cappedConsumers = new Set<string>()
@@ -212,8 +215,8 @@ export function createConsumerWatcher(opts: ConsumerWatcherOptions): ConsumerWat
       fsw = chokidar.watch(opts.consumersDir, {
         ignoreInitial,
         usePolling: true,
-        interval: 1000,
-        binaryInterval: 1000,
+        interval: pollIntervalMs,
+        binaryInterval: pollIntervalMs,
         awaitWriteFinish: {
           stabilityThreshold: awaitMs,
           pollInterval: Math.max(5, Math.floor(awaitMs / 4))

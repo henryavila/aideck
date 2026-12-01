@@ -45,6 +45,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       debounceMs: 200
@@ -58,7 +59,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(consumerDataDir, 'file1.yaml'), 'a: 4\n')
 
     // Wait for awaitWriteFinish + debounce to settle
-    await delay(3500)
+    await delay(800)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -77,6 +78,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false,
       debounceMs: 300
@@ -94,7 +96,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(consumerDataDir, 'third.yaml'), 'x: 3\n')
 
     // Wait for awaitWriteFinish stability + debounce (300ms) to flush
-    await delay(3500)
+    await delay(1200)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -114,6 +116,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false,
       debounceMs: 200
@@ -125,7 +128,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(dataB, 'file.yaml'), 'b: 1\n')
 
     // Wait for debounce to flush both consumers
-    await delay(3500)
+    await delay(800)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -147,6 +150,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       debounceMs: 0
@@ -156,7 +160,7 @@ describe('per-consumer event throttling', () => {
 
     await writeFile(filePath, 'v: 1\n')
 
-    await delay(3500)
+    await delay(600)
     await watcher.stop()
 
     const de = dataEvents(events)
@@ -176,6 +180,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       debounceMs: 5000 // very long debounce
@@ -207,6 +212,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
       // debounceMs intentionally omitted — should default to 100
@@ -217,7 +223,7 @@ describe('per-consumer event throttling', () => {
     await writeFile(join(consumerDataDir, 'a.yaml'), 'val: 1\n')
 
     // Wait well beyond the default 100ms debounce
-    await delay(3500)
+    await delay(600)
     await watcher.stop()
 
     const de = dataEvents(events)
