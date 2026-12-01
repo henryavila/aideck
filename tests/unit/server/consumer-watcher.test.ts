@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -31,6 +31,31 @@ function collectEvents(bus: ReturnType<typeof createEventBus>): RuntimeEvent[] {
   return events
 }
 
+async function waitFor(predicate: () => boolean, timeoutMs: number): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    if (predicate()) return true
+    await delay(50)
+  }
+  return predicate()
+}
+
+async function waitForStableCount(
+  read: () => number,
+  quietMs: number,
+  timeoutMs: number
+): Promise<number> {
+  const deadline = Date.now() + timeoutMs
+  let last = read()
+  while (Date.now() < deadline) {
+    await delay(quietMs)
+    const next = read()
+    if (next === last) return next
+    last = next
+  }
+  return last
+}
+
 describe('createConsumerWatcher', () => {
   it('emits data_changed when a data file is created', async () => {
     const bus = createEventBus()
@@ -39,6 +64,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -69,6 +95,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -99,6 +126,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
     })
@@ -125,6 +153,7 @@ describe('createConsumerWatcher', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -148,4 +177,49 @@ describe('createConsumerWatcher', () => {
     expect(evt!.payload.dataSourceHint).toBe('plans/alpha.md')
     expect(evt!.payload.file).toContain('deep-consumer')
   }, 10_000)
+
+  it('keeps emitting after a data file is atomically replaced repeatedly', async () => {
+    const consumerDataDir = join(consumersDir, 'painel', 'data')
+    await mkdir(consumerDataDir, { recursive: true })
+    const target = join(consumerDataDir, 'a.json')
+    await writeFile(target, JSON.stringify({ n: 0 }))
+
+    const bus = createEventBus()
+    const events = collectEvents(bus)
+
+    const watcher = createConsumerWatcher({
+      consumersDir,
+      eventBus: bus,
+      pollIntervalMs: 50,
+      awaitWriteFinishMs: 50,
+      ignoreInitial: true
+    })
+
+    await watcher.start()
+
+    const temp = join(consumerDataDir, 'a.json.tmp')
+    for (let n = 1; n <= 20; n++) {
+      await writeFile(temp, JSON.stringify({ n }))
+      await rename(temp, target)
+      await delay(100)
+    }
+
+    const painelEventCount = (): number =>
+      events.filter(
+        (e): e is DataChangedEvent =>
+          e.kind === 'data_changed' && e.consumer === 'painel'
+      ).length
+
+    const settledCount = await waitForStableCount(painelEventCount, 500, 10_000)
+
+    await writeFile(temp, JSON.stringify({ n: 21 }))
+    await rename(temp, target)
+
+    const arrived = await waitFor(
+      () => painelEventCount() > settledCount,
+      5_000
+    )
+    expect(arrived).toBe(true)
+    await expect(watcher.stop()).resolves.toBeUndefined()
+  }, 20_000)
 })

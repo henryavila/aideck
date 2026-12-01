@@ -94,6 +94,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false,
       fileCountCap: 5
@@ -136,6 +137,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       fileCountCap: 5
@@ -172,6 +174,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       fileCountCap: 5
@@ -209,6 +212,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
       // no fileCountCap — should default to 5000
@@ -240,6 +244,7 @@ describe('file count cap', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       fileCountCap: 5

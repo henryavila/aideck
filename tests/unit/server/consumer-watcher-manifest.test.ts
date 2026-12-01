@@ -43,6 +43,7 @@ describe('consumer watcher — manifest.yaml changes', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -77,6 +78,7 @@ describe('consumer watcher — manifest.yaml changes', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
     })
@@ -110,6 +112,7 @@ describe('consumer watcher — manifest.yaml changes', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true
     })
@@ -138,6 +141,7 @@ describe('consumer watcher — manifest.yaml changes', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })
@@ -165,6 +169,7 @@ describe('consumer watcher — manifest.yaml changes', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
     })

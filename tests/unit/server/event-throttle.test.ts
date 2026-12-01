@@ -45,6 +45,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       debounceMs: 200
@@ -77,6 +78,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false,
       debounceMs: 300
@@ -114,6 +116,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false,
       debounceMs: 200
@@ -147,6 +150,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       debounceMs: 0
@@ -176,6 +180,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: true,
       debounceMs: 5000 // very long debounce
@@ -207,6 +212,7 @@ describe('per-consumer event throttling', () => {
     const watcher = createConsumerWatcher({
       consumersDir,
       eventBus: bus,
+      pollIntervalMs: 50,
       awaitWriteFinishMs: 50,
       ignoreInitial: false
       // debounceMs intentionally omitted — should default to 100
